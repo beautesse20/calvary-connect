@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import SiteHeader from '@/components/SiteHeader';
@@ -10,12 +11,39 @@ import { createClient } from '@/lib/supabase/server';
 import { getBusinessById } from '@/lib/data/businesses';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+import { formatMonthYear as formatDate } from '@/lib/format';
+import { SITE_URL } from '@/lib/site';
 import type { Review } from '@/lib/types';
 
 export const revalidate = 0;
 
-function formatDate(iso: string, locale: string) {
-  return new Date(iso).toLocaleDateString(locale === 'en' ? 'en-CA' : 'fr-CA', { year: 'numeric', month: 'long' });
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const [locale, business] = await Promise.all([getLocale(), getBusinessById(id)]);
+
+  if (!business || business.status !== 'approved') {
+    return { title: locale === 'en' ? 'Business — Calvary Connect' : 'Entreprise — Calvary Connect' };
+  }
+
+  const categoryName = business.categories ? (locale === 'en' ? business.categories.name_en : business.categories.name_fr) : null;
+  const title = `${business.name}${business.city ? ` — ${business.city}` : ''} | Calvary Connect`;
+  const description =
+    business.description?.slice(0, 155) ||
+    (locale === 'en'
+      ? `${business.name}, listed on Calvary Connect${categoryName ? ` (${categoryName})` : ''}.`
+      : `${business.name}, référencé sur Calvary Connect${categoryName ? ` (${categoryName})` : ''}.`);
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `${SITE_URL}/entreprises/${id}` },
+    openGraph: {
+      title,
+      description,
+      url: `${SITE_URL}/entreprises/${id}`,
+      images: business.logo_url ? [business.logo_url] : undefined,
+    },
+  };
 }
 
 export default async function BusinessDetailPage({ params }: { params: Promise<{ id: string }> }) {

@@ -8,11 +8,9 @@ import { registerBusiness, uploadDocument, uploadLogo } from '@/app/inscription/
 import { useLocale } from './LocaleProvider';
 
 export default function InscriptionWizard({
-  userId,
   categories,
   locale: initialLocale,
 }: {
-  userId: string;
   categories: Category[];
   locale?: Locale;
 }) {
@@ -57,7 +55,6 @@ export default function InscriptionWizard({
       if (logoFile) {
         const fd = new FormData();
         fd.append('file', logoFile);
-        fd.append('userId', userId);
         const res = await uploadLogo(fd);
         if ('error' in res && res.error) throw new Error(res.error);
         logoUrl = 'url' in res && res.url ? res.url : null;
@@ -67,7 +64,6 @@ export default function InscriptionWizard({
       if (regDoc) {
         const fd = new FormData();
         fd.append('file', regDoc);
-        fd.append('userId', userId);
         const res = await uploadDocument(fd);
         if ('error' in res && res.error) throw new Error(res.error);
         if ('path' in res && res.path) documentPaths.push({ file_path: res.path, doc_type: 'enregistrement' });
@@ -75,7 +71,6 @@ export default function InscriptionWizard({
       if (idDoc) {
         const fd = new FormData();
         fd.append('file', idDoc);
-        fd.append('userId', userId);
         const res = await uploadDocument(fd);
         if ('error' in res && res.error) throw new Error(res.error);
         if ('path' in res && res.path) documentPaths.push({ file_path: res.path, doc_type: 'identite' });
@@ -146,23 +141,46 @@ export default function InscriptionWizard({
           <div className="step-panel active">
             <h2 style={{ fontSize: 18, marginBottom: 16 }}>{dict.inscription.profileQuestion}</h2>
 
-            <div
-              className={`radio-card${profileType === 'registered' ? ' selected' : ''}`}
-              onClick={() => setProfileType('registered')}
-              style={{ marginBottom: 14 }}
-            >
-              <div className="dot"></div>
-              <div>
-                <strong>{dict.inscription.registeredTitle}</strong>
-                <span className="d">{dict.inscription.registeredDesc}</span>
+            <div role="radiogroup" aria-label={dict.inscription.profileQuestion}>
+              <div
+                className={`radio-card${profileType === 'registered' ? ' selected' : ''}`}
+                onClick={() => setProfileType('registered')}
+                style={{ marginBottom: 14 }}
+                role="radio"
+                aria-checked={profileType === 'registered'}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setProfileType('registered');
+                  }
+                }}
+              >
+                <div className="dot"></div>
+                <div>
+                  <strong>{dict.inscription.registeredTitle}</strong>
+                  <span className="d">{dict.inscription.registeredDesc}</span>
+                </div>
               </div>
-            </div>
 
-            <div className={`radio-card${profileType === 'independent' ? ' selected' : ''}`} onClick={() => setProfileType('independent')}>
-              <div className="dot"></div>
-              <div>
-                <strong>{dict.inscription.independentTitle}</strong>
-                <span className="d">{dict.inscription.independentDesc}</span>
+              <div
+                className={`radio-card${profileType === 'independent' ? ' selected' : ''}`}
+                onClick={() => setProfileType('independent')}
+                role="radio"
+                aria-checked={profileType === 'independent'}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setProfileType('independent');
+                  }
+                }}
+              >
+                <div className="dot"></div>
+                <div>
+                  <strong>{dict.inscription.independentTitle}</strong>
+                  <span className="d">{dict.inscription.independentDesc}</span>
+                </div>
               </div>
             </div>
 

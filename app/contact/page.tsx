@@ -1,8 +1,16 @@
+import type { Metadata } from 'next';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import GeneralContactForm from '@/components/GeneralContactForm';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en'
+    ? { title: 'Contact | Calvary Connect', description: 'Get in touch with the Calvary Connect team.' }
+    : { title: 'Contact | Calvary Connect', description: "Contactez l'équipe de Calvary Connect." };
+}
 
 export default async function ContactPage() {
   const locale = await getLocale();

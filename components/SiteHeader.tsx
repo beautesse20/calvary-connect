@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { performLogout } from '@/lib/auth-client';
+import type { ProfileRole } from '@/lib/types';
 import { useLocale } from './LocaleProvider';
 import UserMenu from './UserMenu';
 
@@ -42,7 +44,7 @@ export default function SiteHeader() {
         .eq('id', user.id)
         .single();
       if (!active) return;
-      const role = (profile?.role as any) || 'user';
+      const role = (profile?.role as ProfileRole) || 'user';
       setSession(role);
 
       if (role === 'business') {
@@ -71,36 +73,7 @@ export default function SiteHeader() {
   }, []);
 
   async function handleLogout() {
-    try {
-      // supabase.auth.signOut() peut, dans de rares cas, rester bloqué
-      // indéfiniment (même famille de bug que le verrou navigator.locks qui
-      // bloquait la connexion) : le clic sur "déconnexion" semblait alors ne
-      // rien faire, et seul un rafraîchissement manuel de la page révélait
-      // que la session avait bel et bien été fermée côté client. On limite
-      // donc l'attente à 3 secondes maximum avant de forcer la navigation.
-      await Promise.race([
-        supabase.auth.signOut(),
-        new Promise((resolve) => setTimeout(resolve, 3000)),
-      ]);
-    } finally {
-      // Filet de sécurité : même si signOut() ci-dessus a été bloqué ou a
-      // échoué silencieusement, on efface nous-mêmes le cookie de session
-      // (sb-<ref>-auth-token) avant de naviguer, pour garantir que la page
-      // rechargée voit bien un visiteur déconnecté, sans besoin d'un
-      // deuxième rafraîchissement manuel.
-      document.cookie.split(';').forEach((c) => {
-        const name = c.split('=')[0].trim();
-        if (name.startsWith('sb-') && name.includes('-auth-token')) {
-          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
-        }
-      });
-      // Hard navigation (not router.push/refresh): forces the browser to drop
-      // the Next.js client router cache and send a brand-new request, so the
-      // middleware sees the just-cleared cookies instead of a stale cached
-      // route. Soft navigation here was leaving auth state inconsistent and
-      // blocking the next login.
-      window.location.href = '/';
-    }
+    await performLogout(supabase);
   }
 
   const dashboardHref =
@@ -122,10 +95,34 @@ export default function SiteHeader() {
           </nav>
           <div className="header-actions">
             <div className="lang-switch">
-              <span className={locale === 'fr' ? 'active' : ''} role="button" onClick={() => setLocale('fr')}>
+              <span
+                className={locale === 'fr' ? 'active' : ''}
+                role="button"
+                tabIndex={0}
+                aria-pressed={locale === 'fr'}
+                onClick={() => setLocale('fr')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLocale('fr');
+                  }
+                }}
+              >
                 FR
               </span>
-              <span className={locale === 'en' ? 'active' : ''} role="button" onClick={() => setLocale('en')}>
+              <span
+                className={locale === 'en' ? 'active' : ''}
+                role="button"
+                tabIndex={0}
+                aria-pressed={locale === 'en'}
+                onClick={() => setLocale('en')}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setLocale('en');
+                  }
+                }}
+              >
                 EN
               </span>
             </div>

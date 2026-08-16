@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { friendlyDbError } from '@/lib/errors';
 
 export async function submitReview(businessId: string, rating: number, comment: string) {
   const supabase = await createClient();
@@ -17,7 +18,7 @@ export async function submitReview(businessId: string, rating: number, comment: 
       { onConflict: 'business_id,author_id' }
     );
 
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
   revalidatePath(`/entreprises/${businessId}`);
   return { success: true };
 }
@@ -39,6 +40,6 @@ export async function sendBusinessMessage(businessId: string, content: string) {
     content,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
   return { success: true };
 }

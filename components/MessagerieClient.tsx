@@ -2,18 +2,9 @@
 
 import { useState } from 'react';
 import type { Business, Message } from '@/lib/types';
+import { formatDateTime } from '@/lib/format';
 import { markMessageRead, replyToMessage } from '@/app/tableau-bord-entreprise/actions';
 import { useLocale } from './LocaleProvider';
-
-function formatDateTime(iso: string, locale: string) {
-  return new Date(iso).toLocaleString(locale === 'en' ? 'en-CA' : 'fr-CA', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
 
 export default function MessagerieClient({ business, messages }: { business: Business; messages: Message[] }) {
   const { dict, locale } = useLocale();

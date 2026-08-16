@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import SearchBar from '@/components/SearchBar';
@@ -8,6 +9,13 @@ import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
 export const revalidate = 0;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en'
+    ? { title: 'Search businesses | Calvary Connect', description: 'Search the Calvary Connect business directory.' }
+    : { title: 'Rechercher une entreprise | Calvary Connect', description: "Recherchez dans l'annuaire d'entreprises Calvary Connect." };
+}
 
 export default async function RecherchePage({
   searchParams,

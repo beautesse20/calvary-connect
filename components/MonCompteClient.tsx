@@ -12,6 +12,7 @@ import {
 } from '@/app/mon-compte/actions';
 import { useLocale } from './LocaleProvider';
 import { IconStarFilled } from './icons';
+import { formatDate as formatDateShared } from '@/lib/format';
 
 function splitName(fullName: string | null) {
   const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
@@ -20,7 +21,7 @@ function splitName(fullName: string | null) {
   return { first: parts[0], last: parts.slice(1).join(' ') };
 }
 
-type ReviewRow = {
+export type ReviewRow = {
   id: string;
   rating: number;
   comment: string | null;
@@ -29,7 +30,7 @@ type ReviewRow = {
   businesses: { name: string } | null;
 };
 
-type MessageRow = {
+export type MessageRow = {
   id: string;
   content: string;
   created_at: string;
@@ -39,7 +40,7 @@ type MessageRow = {
   businesses: { name: string } | null;
 };
 
-type FavoriteRow = {
+export type FavoriteRow = {
   id: string;
   business_id: string;
   created_at: string;
@@ -92,11 +93,7 @@ export default function MonCompteClient({
   const [deleteError, setDeleteError] = useState('');
 
   function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString(locale === 'en' ? 'en-CA' : 'fr-CA', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    });
+    return formatDateShared(iso, locale);
   }
 
   async function handleSubmit(e: React.FormEvent) {

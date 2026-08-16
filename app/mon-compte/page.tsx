@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
-import MonCompteClient from '@/components/MonCompteClient';
+import MonCompteClient, { type ReviewRow, type MessageRow, type FavoriteRow } from '@/components/MonCompteClient';
 import { createClient } from '@/lib/supabase/server';
 
 export const revalidate = 0;
@@ -60,9 +60,9 @@ export default async function MonComptePage() {
         avatarUrl={profile?.avatar_url || null}
         emailNotifications={profile?.email_notifications ?? true}
         businessName={businessName}
-        reviews={(reviewsData || []) as any}
-        messages={(messagesData || []) as any}
-        favorites={(favoritesData || []) as any}
+        reviews={(reviewsData || []) as unknown as ReviewRow[]}
+        messages={(messagesData || []) as unknown as MessageRow[]}
+        favorites={(favoritesData || []) as unknown as FavoriteRow[]}
       />
       <SiteFooter />
     </>

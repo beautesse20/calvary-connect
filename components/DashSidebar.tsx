@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { performLogout } from '@/lib/auth-client';
 import { useLocale } from './LocaleProvider';
 
 export interface DashSidebarItem {
@@ -17,24 +18,7 @@ export default function DashSidebar({ items }: { items: DashSidebarItem[] }) {
   const { dict } = useLocale();
 
   async function handleLogout() {
-    try {
-      // Voir SiteHeader.handleLogout : signOut() peut rester bloqué
-      // indéfiniment (même famille de bug que le verrou navigator.locks qui
-      // bloquait la connexion), donc on limite l'attente et on nettoie le
-      // cookie de session nous-mêmes avant de forcer la navigation.
-      await Promise.race([
-        supabase.auth.signOut(),
-        new Promise((resolve) => setTimeout(resolve, 3000)),
-      ]);
-    } finally {
-      document.cookie.split(';').forEach((c) => {
-        const name = c.split('=')[0].trim();
-        if (name.startsWith('sb-') && name.includes('-auth-token')) {
-          document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
-        }
-      });
-      window.location.href = '/';
-    }
+    await performLogout(supabase);
   }
 
   return (

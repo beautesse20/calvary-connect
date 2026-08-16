@@ -1,6 +1,7 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import { sanitizeFileName } from '@/lib/sanitize';
 import type { ProfileType } from '@/lib/types';
 
 export interface RegisterBusinessInput {
@@ -69,21 +70,23 @@ export async function registerBusiness(input: RegisterBusinessInput) {
 // built-ins, can be passed to Server Actions. Classes or null prototypes are
 // not supported."). On passe donc le fichier à travers un FormData, qui fait
 // partie des quelques types intégrés explicitement supportés.
-function sanitizeFileName(name: string) {
-  return name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9.\-]/g, '_');
-}
-
 export async function uploadLogo(formData: FormData) {
   try {
     const file = formData.get('file') as File | null;
-    const userId = formData.get('userId') as string | null;
-    if (!file || !userId) return { error: 'Fichier manquant.' };
+    if (!file) return { error: 'Fichier manquant.' };
 
     const supabase = await createClient();
-    const path = `${userId}/${Date.now()}-${sanitizeFileName(file.name)}`;
+    // On dérive l'utilisateur de sa session plutôt que de faire confiance à
+    // un "userId" fourni par le client : sans ça, un appel direct à cette
+    // Server Action pouvait construire le chemin de stockage avec l'id de
+    // n'importe qui (la policy RLS "logos_owner_insert" l'aurait rejeté,
+    // mais autant ne jamais dépendre uniquement de la RLS pour ça).
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { error: 'Vous devez être connecté.' };
+
+    const path = `${user.id}/${Date.now()}-${sanitizeFileName(file.name)}`;
     const { error } = await supabase.storage.from('business-logos').upload(path, file, {
       contentType: file.type || 'application/octet-stream',
     });
@@ -98,11 +101,15 @@ export async function uploadLogo(formData: FormData) {
 export async function uploadDocument(formData: FormData) {
   try {
     const file = formData.get('file') as File | null;
-    const userId = formData.get('userId') as string | null;
-    if (!file || !userId) return { error: 'Fichier manquant.' };
+    if (!file) return { error: 'Fichier manquant.' };
 
     const supabase = await createClient();
-    const path = `${userId}/${Date.now()}-${sanitizeFileName(file.name)}`;
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return { error: 'Vous devez être connecté.' };
+
+    const path = `${user.id}/${Date.now()}-${sanitizeFileName(file.name)}`;
     const { error } = await supabase.storage.from('business-documents').upload(path, file, {
       contentType: file.type || 'application/octet-stream',
     });

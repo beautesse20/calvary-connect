@@ -30,7 +30,7 @@ export default async function InscriptionPage() {
           <h1 style={{ fontSize: 30, color: 'var(--blue-900)', marginBottom: 6 }}>{dict.inscription.title}</h1>
           <p style={{ color: 'var(--muted)', fontSize: 15, marginBottom: 28 }}>{dict.inscription.lede}</p>
 
-          <InscriptionWizard userId={user.id} categories={categories} locale={locale} />
+          <InscriptionWizard categories={categories} locale={locale} />
         </div>
       </section>
       <SiteFooter />

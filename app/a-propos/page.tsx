@@ -1,7 +1,15 @@
+import type { Metadata } from 'next';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en'
+    ? { title: 'About | Calvary Connect', description: 'Learn more about the Calvary Connect community directory.' }
+    : { title: 'À propos | Calvary Connect', description: "En savoir plus sur l'annuaire de la communauté Calvary Connect." };
+}
 
 export default async function AProposPage() {
   const locale = await getLocale();

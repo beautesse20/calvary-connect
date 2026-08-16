@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
+import { sanitizeFileName } from '@/lib/sanitize';
+import { friendlyDbError } from '@/lib/errors';
 
 export async function updateMyBusiness(
   businessId: string,
@@ -41,16 +43,34 @@ export async function updateMyBusiness(
     })
     .eq('id', businessId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
   revalidatePath('/tableau-bord-entreprise');
   return { success: true, revalidationTriggered: wasApproved };
 }
 
+async function assertOwnsBusiness(supabase: Awaited<ReturnType<typeof createClient>>, businessId: string, userId: string) {
+  const { data: existing } = await supabase.from('businesses').select('owner_id').eq('id', businessId).single();
+  return !!existing && existing.owner_id === userId;
+}
+
 export async function markMessageRead(messageId: string) {
   const supabase = await createClient();
-  await supabase.from('messages').update({ status: 'read' }).eq('id', messageId);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: 'Non connecté.' };
+
+  const { data: msg } = await supabase.from('messages').select('business_id').eq('id', messageId).single();
+  if (!msg || !(await assertOwnsBusiness(supabase, msg.business_id as string, user.id))) {
+    return { error: 'Message introuvable.' };
+  }
+
+  const { error } = await supabase.from('messages').update({ status: 'read' }).eq('id', messageId);
+  if (error) return { error: friendlyDbError(error.message) };
+
   revalidatePath('/tableau-bord-entreprise');
   revalidatePath('/tableau-bord-entreprise/messagerie');
+  return { success: true };
 }
 
 export async function replyToMessage(messageId: string, replyContent: string) {
@@ -71,26 +91,10 @@ export async function replyToMessage(messageId: string, replyContent: string) {
     .update({ reply_content: replyContent.trim(), replied_at: new Date().toISOString(), status: 'read' })
     .eq('id', messageId);
 
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
   revalidatePath('/tableau-bord-entreprise/messagerie');
   revalidatePath('/mon-compte');
   return { success: true };
-}
-
-// Les Server Actions de Next.js n'acceptent pas de manière fiable un objet
-// File passé directement comme argument ("Only plain objects, and a few
-// built-ins, can be passed to Server Actions."). On passe donc le fichier à
-// travers un FormData, qui fait partie des types intégrés supportés.
-function sanitizeFileName(name: string) {
-  return name
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9.\-]/g, '_');
-}
-
-async function assertOwnsBusiness(supabase: Awaited<ReturnType<typeof createClient>>, businessId: string, userId: string) {
-  const { data: existing } = await supabase.from('businesses').select('owner_id').eq('id', businessId).single();
-  return !!existing && existing.owner_id === userId;
 }
 
 export async function updateBusinessLogo(formData: FormData) {
@@ -110,11 +114,11 @@ export async function updateBusinessLogo(formData: FormData) {
     const { error: uploadError } = await supabase.storage.from('business-logos').upload(path, file, {
       contentType: file.type || 'application/octet-stream',
     });
-    if (uploadError) return { error: uploadError.message };
+    if (uploadError) return { error: friendlyDbError(uploadError.message) };
 
     const { data } = supabase.storage.from('business-logos').getPublicUrl(path);
     const { error } = await supabase.from('businesses').update({ logo_url: data.publicUrl }).eq('id', businessId);
-    if (error) return { error: error.message };
+    if (error) return { error: friendlyDbError(error.message) };
 
     revalidatePath('/tableau-bord-entreprise');
     return { success: true, url: data.publicUrl };
@@ -141,12 +145,12 @@ export async function addBusinessDocument(formData: FormData) {
     const { error: uploadError } = await supabase.storage.from('business-documents').upload(path, file, {
       contentType: file.type || 'application/octet-stream',
     });
-    if (uploadError) return { error: uploadError.message };
+    if (uploadError) return { error: friendlyDbError(uploadError.message) };
 
     const { error } = await supabase
       .from('business_documents')
       .insert({ business_id: businessId, file_path: path, doc_type: docType });
-    if (error) return { error: error.message };
+    if (error) return { error: friendlyDbError(error.message) };
 
     revalidatePath('/tableau-bord-entreprise');
     return { success: true };

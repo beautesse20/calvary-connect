@@ -2,6 +2,9 @@
 
 type P = { className?: string; width?: number; height?: number };
 
+// Ces icônes sont toujours purement décoratives : accompagnées d'un texte
+// visible juste à côté (nom de catégorie, libellé de bouton, etc.). On les
+// masque donc des lecteurs d'écran pour éviter un doublon sonore inutile.
 const base = (children: React.ReactNode, p: P = {}) => (
   <svg
     className={p.className || 'i'}
@@ -13,6 +16,8 @@ const base = (children: React.ReactNode, p: P = {}) => (
     strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
+    aria-hidden="true"
+    focusable="false"
   >
     {children}
   </svg>
@@ -164,7 +169,15 @@ export const IconSearch = (p: P = {}) =>
   );
 
 export const IconStarFilled = (p: P = {}) => (
-  <svg className={p.className} width={p.width || 14} height={p.height || 14} viewBox="0 0 24 24" fill="currentColor">
+  <svg
+    className={p.className}
+    width={p.width || 14}
+    height={p.height || 14}
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
+    focusable="false"
+  >
     <path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z" />
   </svg>
 );

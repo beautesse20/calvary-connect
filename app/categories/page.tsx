@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
@@ -7,6 +8,13 @@ import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
 
 export const revalidate = 0;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en'
+    ? { title: 'Categories | Calvary Connect', description: 'Browse business categories in the Calvary Connect community directory.' }
+    : { title: 'Catégories | Calvary Connect', description: "Parcourez les catégories d'entreprises de l'annuaire Calvary Connect." };
+}
 
 export default async function CategoriesPage() {
   const locale = await getLocale();

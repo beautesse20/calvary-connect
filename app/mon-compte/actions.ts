@@ -2,6 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { sanitizeFileName } from '@/lib/sanitize';
+import { friendlyDbError } from '@/lib/errors';
 
 export async function updateMyProfile(fields: {
   fullName: string;
@@ -24,7 +26,7 @@ export async function updateMyProfile(fields: {
     })
     .eq('id', user.id);
 
-  if (profileError) return { error: profileError.message };
+  if (profileError) return { error: friendlyDbError(profileError.message) };
 
   if (fields.newPassword && fields.newPassword.length > 0) {
     if (fields.newPassword.length < 8) {
@@ -54,27 +56,20 @@ export async function uploadAvatar(formData: FormData) {
     } = await supabase.auth.getUser();
     if (!user) return { error: 'Vous devez être connecté.' };
 
-    // Les noms de fichiers avec espaces, accents ou parenthèses (ex: photo
-    // envoyée depuis un iPhone) peuvent poser problème comme clé de stockage :
-    // on nettoie le nom pour ne garder que des caractères sûrs.
-    const safeName = file.name
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .replace(/[^a-zA-Z0-9.\-]/g, '_');
-    const path = `${user.id}/${Date.now()}-${safeName}`;
+    const path = `${user.id}/${Date.now()}-${sanitizeFileName(file.name)}`;
 
     const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, {
       upsert: true,
       contentType: file.type || 'application/octet-stream',
     });
-    if (uploadError) return { error: uploadError.message };
+    if (uploadError) return { error: friendlyDbError(uploadError.message) };
 
     const { data } = supabase.storage.from('avatars').getPublicUrl(path);
     const { error: profileError } = await supabase
       .from('profiles')
       .update({ avatar_url: data.publicUrl })
       .eq('id', user.id);
-    if (profileError) return { error: profileError.message };
+    if (profileError) return { error: friendlyDbError(profileError.message) };
 
     revalidatePath('/mon-compte');
     return { success: true, url: data.publicUrl };
@@ -95,7 +90,7 @@ export async function deleteMyReview(reviewId: string) {
   if (!user) return { error: 'Vous devez être connecté.' };
 
   const { error } = await supabase.from('reviews').delete().eq('id', reviewId).eq('author_id', user.id);
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
 
   revalidatePath('/mon-compte');
   return { success: true };
@@ -109,7 +104,7 @@ export async function removeFavorite(businessId: string) {
   if (!user) return { error: 'Vous devez être connecté.' };
 
   const { error } = await supabase.from('favorites').delete().eq('user_id', user.id).eq('business_id', businessId);
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
 
   revalidatePath('/mon-compte');
   return { success: true };
@@ -131,12 +126,12 @@ export async function toggleFavorite(businessId: string) {
 
   if (existing) {
     const { error } = await supabase.from('favorites').delete().eq('id', existing.id);
-    if (error) return { error: error.message };
+    if (error) return { error: friendlyDbError(error.message) };
     return { success: true, favorited: false };
   }
 
   const { error } = await supabase.from('favorites').insert({ user_id: user.id, business_id: businessId });
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
   return { success: true, favorited: true };
 }
 
@@ -153,7 +148,7 @@ export async function deleteMyAccount() {
 
   const admin = createAdminClient();
   const { error } = await admin.auth.admin.deleteUser(user.id);
-  if (error) return { error: error.message };
+  if (error) return { error: friendlyDbError(error.message) };
 
   await supabase.auth.signOut();
   return { success: true };

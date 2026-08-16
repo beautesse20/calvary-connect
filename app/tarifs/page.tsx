@@ -1,9 +1,17 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import { IconCheck } from '@/components/icons';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  return locale === 'en'
+    ? { title: 'Pricing | Calvary Connect', description: 'Pricing plans to list your business on Calvary Connect.' }
+    : { title: 'Tarifs | Calvary Connect', description: 'Nos formules tarifaires pour inscrire votre entreprise sur Calvary Connect.' };
+}
 
 export default async function TarifsPage() {
   const locale = await getLocale();

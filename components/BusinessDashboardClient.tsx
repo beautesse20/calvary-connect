@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import type { Business, BusinessDocument, Category, Message, Review } from '@/lib/types';
+import { timeAgo } from '@/lib/format';
 import { addBusinessDocument, updateBusinessLogo, updateMyBusiness } from '@/app/tableau-bord-entreprise/actions';
 import { useLocale } from './LocaleProvider';
 
@@ -15,21 +16,6 @@ const STATUS_CLASS: Record<string, string> = {
   deactivated: 'status-rejected',
   suspended: 'status-rejected',
 };
-
-function timeAgo(iso: string, locale: string) {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const hours = Math.floor(diffMs / 3600000);
-  if (locale === 'en') {
-    if (hours < 1) return 'just now';
-    if (hours < 24) return `${hours}h ago`;
-    const days = Math.floor(hours / 24);
-    return `${days} day${days > 1 ? 's' : ''} ago`;
-  }
-  if (hours < 1) return "à l'instant";
-  if (hours < 24) return `il y a ${hours}h`;
-  const days = Math.floor(hours / 24);
-  return `il y a ${days} jour${days > 1 ? 's' : ''}`;
-}
 
 export default function BusinessDashboardClient({
   business,

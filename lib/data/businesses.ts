@@ -28,9 +28,17 @@ export async function searchBusinesses(opts: {
   limit?: number;
 }): Promise<Business[]> {
   const supabase = await createClient();
+
+  // Le filtre par catégorie se fait désormais côté SQL via un inner join
+  // (categories!inner) plutôt qu'un .filter() JS après coup : ça permet
+  // d'appliquer .limit() directement dans la requête. Avant, catégorie +
+  // limite était appliqué en JS après avoir rapatrié TOUTES les entreprises
+  // approuvées de la base à chaque recherche — un problème de performance
+  // qui empire à mesure que le nombre d'entreprises grandit.
+  const categoriesSelect = opts.categorySlug ? 'categories!inner(*)' : 'categories(*)';
   let query = supabase
     .from('businesses')
-    .select('*, categories(*)')
+    .select(`*, ${categoriesSelect}`)
     .eq('status', 'approved')
     .order('created_at', { ascending: false });
 
@@ -44,21 +52,15 @@ export async function searchBusinesses(opts: {
   if (opts.city) {
     query = query.ilike('city', `%${opts.city.replace(/[,()%]/g, '')}%`);
   }
+  if (opts.categorySlug) {
+    query = query.eq('categories.slug', opts.categorySlug);
+  }
+  if (opts.limit) {
+    query = query.limit(opts.limit);
+  }
 
   const { data } = await query;
-  let results = (data || []) as Business[];
-
-  if (opts.categorySlug) {
-    results = results.filter((b) => b.categories?.slug === opts.categorySlug);
-  }
-
-  // Applied after the category filter (not as a SQL .limit()) so a
-  // category+limit combination never truncates results before filtering.
-  if (opts.limit) {
-    results = results.slice(0, opts.limit);
-  }
-
-  return results;
+  return (data || []) as Business[];
 }
 
 export async function getBusinessById(id: string): Promise<Business | null> {
