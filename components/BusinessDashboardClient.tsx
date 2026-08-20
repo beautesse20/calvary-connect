@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import type { Business, BusinessDocument, Category, Message, Review } from '@/lib/types';
-import { timeAgo } from '@/lib/format';
+import { timeAgo, quote } from '@/lib/format';
 import { addBusinessDocument, updateBusinessLogo, updateMyBusiness } from '@/app/tableau-bord-entreprise/actions';
 import { useLocale } from './LocaleProvider';
 
@@ -117,7 +117,7 @@ export default function BusinessDashboardClient({
         setDocError((prev) => ({ ...prev, [docType]: res.error as string }));
       } else {
         setDocList((prev) => [
-          { id: `${Date.now()}`, business_id: business.id, file_path: '', doc_type: docType, created_at: new Date().toISOString() },
+          { id: `${Date.now()}`, business_id: business.id, file_path: '', doc_type: docType, uploaded_at: new Date().toISOString() },
           ...prev,
         ]);
       }
@@ -310,7 +310,7 @@ export default function BusinessDashboardClient({
             </div>
           </div>
           <div className="stat-card">
-            <div className="num">{business.profile_type === 'registered' ? '49,99 $' : '69,99 $'}</div>
+            <div className="num">{business.profile_type === 'registered' ? dict.pricing.priceRegistered : dict.pricing.priceIndependent}</div>
             <div className="lbl">{dict.dashboardBusiness.annualSubscription}</div>
             <div className="delta">{business.payment_status === 'active' ? dict.dashboardBusiness.active : dict.dashboardBusiness.inactive}</div>
           </div>
@@ -348,8 +348,10 @@ export default function BusinessDashboardClient({
                 messages.map((m) => (
                   <tr key={m.id} onClick={() => (window.location.href = '/tableau-bord-entreprise/messagerie')} style={{ cursor: 'pointer' }}>
                     <td>
-                      <div className="row-title">{m.sender_name || (locale === 'en' ? 'Member' : 'Membre')}</div>
-                      <div className="row-sub">« {m.content.slice(0, 80)}{m.content.length > 80 ? '…' : ''} »</div>
+                      <div className="row-title">{m.sender_name || dict.dashboardBusiness.member}</div>
+                      <div className="row-sub">
+                        {quote(`${m.content.slice(0, 80)}${m.content.length > 80 ? '…' : ''}`, locale)}
+                      </div>
                     </td>
                     <td>{m.sender_email}</td>
                     <td>{timeAgo(m.created_at, locale)}</td>

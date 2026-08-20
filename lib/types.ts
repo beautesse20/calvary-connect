@@ -59,8 +59,8 @@ export interface BusinessDocument {
   id: string;
   business_id: string;
   file_path: string;
-  doc_type: string;
-  created_at: string;
+  doc_type: string | null;
+  uploaded_at: string;
   signedUrl?: string | null;
 }
 

@@ -21,7 +21,7 @@ export default async function HomePage() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [categories, businesses] = await Promise.all([
+  const [categories, { businesses }] = await Promise.all([
     getCategories(),
     searchBusinesses({ limit: 6 }),
   ]);

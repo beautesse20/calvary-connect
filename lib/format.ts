@@ -37,3 +37,11 @@ export function formatDate(iso: string, locale: string) {
     day: 'numeric',
   });
 }
+
+// Enrobe un texte de guillemets adaptés à la langue (« » en FR, " " en EN).
+// Utilisé partout où on affiche un nom d'entreprise ou un extrait de message
+// dynamique — évite de laisser des guillemets français figés dans l'UI
+// anglaise (un bug récurrent dans ce codebase).
+export function quote(text: string, locale: string) {
+  return locale === 'en' ? `"${text}"` : `« ${text} »`;
+}

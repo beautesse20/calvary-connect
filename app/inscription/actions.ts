@@ -25,6 +25,22 @@ export async function registerBusiness(input: RegisterBusinessInput) {
 
   if (!user) return { error: 'Vous devez être connecté pour inscrire une entreprise.' };
 
+  // Le dashboard business (tableau-bord-entreprise) ne charge jamais que la
+  // fiche la plus récente d'un propriétaire (limit(1)) — sans ce garde-fou,
+  // une 2e inscription sous le même compte rendait la première fiche
+  // orpheline : invisible, injoignable, mais potentiellement toujours
+  // publiée. On bloque donc ici avant l'insert plutôt que de laisser un état
+  // incohérent se créer.
+  const { data: existingBusiness } = await supabase
+    .from('businesses')
+    .select('id')
+    .eq('owner_id', user.id)
+    .limit(1)
+    .maybeSingle();
+  if (existingBusiness) {
+    return { error: 'Vous avez déjà une entreprise inscrite. Modifiez votre fiche existante depuis votre tableau de bord.' };
+  }
+
   const { data: business, error } = await supabase
     .from('businesses')
     .insert({

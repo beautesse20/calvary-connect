@@ -51,7 +51,7 @@ export default async function TableauBordEntreprisePage() {
   const [{ data: messagesData }, { data: reviewsData }, { data: documentsData }, categories] = await Promise.all([
     supabase.from('messages').select('*').eq('business_id', business.id).order('created_at', { ascending: false }),
     supabase.from('reviews').select('*').eq('business_id', business.id).eq('status', 'visible'),
-    supabase.from('business_documents').select('*').eq('business_id', business.id).order('created_at', { ascending: false }),
+    supabase.from('business_documents').select('*').eq('business_id', business.id).order('uploaded_at', { ascending: false }),
     getCategories(),
   ]);
 

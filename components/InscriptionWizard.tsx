@@ -35,7 +35,7 @@ export default function InscriptionWizard({
   const [regDoc, setRegDoc] = useState<File | null>(null);
   const [idDoc, setIdDoc] = useState<File | null>(null);
 
-  const price = profileType === 'registered' ? '49,99 $ CAD' : '69,99 $ CAD';
+  const price = `${profileType === 'registered' ? dict.pricing.priceRegistered : dict.pricing.priceIndependent} CAD`;
 
   function goTo(n: number) {
     setError(null);

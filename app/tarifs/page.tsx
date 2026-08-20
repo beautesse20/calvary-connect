@@ -38,7 +38,7 @@ export default async function TarifsPage() {
                 {dict.business.registered}
               </div>
               <div className="amount">
-                49,99 $<span> {dict.pricing.perYear}</span>
+                {dict.pricing.priceRegistered}<span> {dict.pricing.perYear}</span>
               </div>
               <p style={{ color: 'var(--muted)', fontSize: 13.5 }}>{dict.pricing.registeredFor}</p>
               <ul>
@@ -58,7 +58,7 @@ export default async function TarifsPage() {
                 {dict.business.independent}
               </div>
               <div className="amount">
-                69,99 $<span> {dict.pricing.perYear}</span>
+                {dict.pricing.priceIndependent}<span> {dict.pricing.perYear}</span>
               </div>
               <p style={{ color: 'var(--muted)', fontSize: 13.5 }}>{dict.pricing.independentFor}</p>
               <ul>

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Business, Message } from '@/lib/types';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, quote } from '@/lib/format';
 import { markMessageRead, replyToMessage } from '@/app/tableau-bord-entreprise/actions';
 import { useLocale } from './LocaleProvider';
 
@@ -74,10 +74,9 @@ export default function MessagerieClient({ business, messages }: { business: Bus
               list.map((m) => (
                 <tr key={m.id} onClick={() => openMessage(m)} style={{ cursor: 'pointer' }}>
                   <td>
-                    <div className="row-title">{m.sender_name || (locale === 'en' ? 'Member' : 'Membre')}</div>
+                    <div className="row-title">{m.sender_name || dict.dashboardBusiness.member}</div>
                     <div className="row-sub">
-                      « {m.content.slice(0, 80)}
-                      {m.content.length > 80 ? '…' : ''} »
+                      {quote(`${m.content.slice(0, 80)}${m.content.length > 80 ? '…' : ''}`, locale)}
                     </div>
                   </td>
                   <td>{m.sender_email}</td>
@@ -101,7 +100,7 @@ export default function MessagerieClient({ business, messages }: { business: Bus
       {target && (
         <div className="modal-overlay" onClick={() => setTarget(null)}>
           <div className="modal-box" style={{ textAlign: 'left', maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginBottom: 4 }}>{target.sender_name || (locale === 'en' ? 'Member' : 'Membre')}</h3>
+            <h3 style={{ marginBottom: 4 }}>{target.sender_name || dict.dashboardBusiness.member}</h3>
             <p style={{ fontSize: 12.5, color: 'var(--muted-2)', marginBottom: 16 }}>
               {target.sender_email} · {formatDateTime(target.created_at, locale)}
             </p>

@@ -26,7 +26,14 @@ export async function updateMyBusiness(
   const { data: existing } = await supabase.from('businesses').select('owner_id, status').eq('id', businessId).single();
   if (!existing || existing.owner_id !== user.id) return { error: 'Fiche introuvable.' };
 
-  const wasApproved = existing.status === 'approved';
+  // Toute modification d'une fiche déjà tranchée (approuvée OU refusée) la
+  // renvoie en file d'attente admin. Sans le cas 'rejected' ici, une fiche
+  // refusée restait bloquée à ce statut pour toujours : le propriétaire
+  // pouvait corriger son annonce mais elle ne repassait jamais devant
+  // l'admin (le trigger protect_business_admin_columns autorise justement
+  // ce retour à 'pending' côté base, mais l'app ne l'utilisait que pour le
+  // cas 'approved').
+  const needsReReview = existing.status === 'approved' || existing.status === 'rejected';
 
   const { error } = await supabase
     .from('businesses')
@@ -38,14 +45,18 @@ export async function updateMyBusiness(
       website: fields.website,
       description: fields.description,
       category_id: fields.categoryId || null,
-      status: wasApproved ? 'pending' : existing.status,
+      // rejection_reason n'a pas besoin d'être remis à zéro ici : le trigger
+      // protect_business_admin_columns (base de données) le reverte de
+      // toute façon pour tout update non-admin — il n'est réellement effacé
+      // qu'au moment où un admin approuve ou rejette à nouveau la fiche.
+      status: needsReReview ? 'pending' : existing.status,
       updated_at: new Date().toISOString(),
     })
     .eq('id', businessId);
 
   if (error) return { error: friendlyDbError(error.message) };
   revalidatePath('/tableau-bord-entreprise');
-  return { success: true, revalidationTriggered: wasApproved };
+  return { success: true, revalidationTriggered: needsReReview };
 }
 
 async function assertOwnsBusiness(supabase: Awaited<ReturnType<typeof createClient>>, businessId: string, userId: string) {

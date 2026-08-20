@@ -3,13 +3,14 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import type { Business, BusinessDocument } from '@/lib/types';
-import { timeAgo } from '@/lib/format';
+import { timeAgo, quote } from '@/lib/format';
 import {
   approveBusiness,
   deactivateBusiness,
   promoteToAdmin,
   reactivateBusiness,
   rejectBusiness,
+  setPaymentStatus,
 } from '@/app/tableau-bord-admin/actions';
 import { useLocale } from './LocaleProvider';
 
@@ -50,7 +51,7 @@ export default function AdminDashboardClient({
       const res = await approveBusiness(b.id);
       setBusyId(null);
       if (res.error) setFeedback({ type: 'error', text: res.error });
-      else setFeedback({ type: 'success', text: `« ${b.name} » ${dict.dashboardAdmin.approvedFeedback}` });
+      else setFeedback({ type: 'success', text: `${quote(b.name, locale)} ${dict.dashboardAdmin.approvedFeedback}` });
     });
   }
 
@@ -64,7 +65,7 @@ export default function AdminDashboardClient({
       setRejectTarget(null);
       setRejectReason('');
       if (res.error) setFeedback({ type: 'error', text: res.error });
-      else setFeedback({ type: 'success', text: `« ${target.name} » ${dict.dashboardAdmin.rejectedFeedback}` });
+      else setFeedback({ type: 'success', text: `${quote(target.name, locale)} ${dict.dashboardAdmin.rejectedFeedback}` });
     });
   }
 
@@ -78,7 +79,7 @@ export default function AdminDashboardClient({
       setDeactivateTarget(null);
       setDeactivateReason('');
       if (res.error) setFeedback({ type: 'error', text: res.error });
-      else setFeedback({ type: 'success', text: `« ${target.name} » ${dict.dashboardAdmin.deactivatedFeedback}` });
+      else setFeedback({ type: 'success', text: `${quote(target.name, locale)} ${dict.dashboardAdmin.deactivatedFeedback}` });
     });
   }
 
@@ -88,7 +89,16 @@ export default function AdminDashboardClient({
       const res = await reactivateBusiness(b.id);
       setBusyId(null);
       if (res.error) setFeedback({ type: 'error', text: res.error });
-      else setFeedback({ type: 'success', text: `« ${b.name} » ${dict.dashboardAdmin.reactivatedFeedback}` });
+      else setFeedback({ type: 'success', text: `${quote(b.name, locale)} ${dict.dashboardAdmin.reactivatedFeedback}` });
+    });
+  }
+
+  function handleTogglePayment(b: Business) {
+    setBusyId(b.id);
+    startTransition(async () => {
+      const res = await setPaymentStatus(b.id, b.payment_status === 'active' ? 'none' : 'active');
+      setBusyId(null);
+      if (res.error) setFeedback({ type: 'error', text: res.error });
     });
   }
 
@@ -232,7 +242,9 @@ export default function AdminDashboardClient({
                   </td>
                   <td>
                     {b.payment_status === 'active' ? dict.dashboardBusiness.active : dict.dashboardBusiness.inactive} ·{' '}
-                    {b.profile_type === 'registered' ? `49,99 $/${locale === 'en' ? 'yr' : 'an'}` : `69,99 $/${locale === 'en' ? 'yr' : 'an'}`}
+                    {b.profile_type === 'registered'
+                      ? `${dict.pricing.priceRegistered}${dict.pricing.perYearShort}`
+                      : `${dict.pricing.priceIndependent}${dict.pricing.perYearShort}`}
                   </td>
                   <td>
                     <div className="table-actions">
@@ -247,6 +259,15 @@ export default function AdminDashboardClient({
                           <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                           <polyline points="14 2 14 8 20 8" />
                         </svg>
+                      </button>
+                      <button className="btn btn-outline btn-sm" onClick={() => handleTogglePayment(b)} disabled={busyId === b.id}>
+                        {busyId === b.id ? (
+                          <span className="spinner dark" />
+                        ) : b.payment_status === 'active' ? (
+                          dict.dashboardAdmin.markUnpaid
+                        ) : (
+                          dict.dashboardAdmin.markPaid
+                        )}
                       </button>
                       {b.status === 'approved' ? (
                         <button className="btn btn-danger-outline btn-sm" onClick={() => setDeactivateTarget(b)}>
@@ -270,7 +291,7 @@ export default function AdminDashboardClient({
         <div className="modal-overlay">
           <div className="modal-box" style={{ textAlign: 'left' }}>
             <h3 style={{ textAlign: 'center' }}>
-              {dict.dashboardAdmin.rejectTitle} « {rejectTarget.name} » ?
+              {dict.dashboardAdmin.rejectTitle} {quote(rejectTarget.name, locale)} ?
             </h3>
             <p style={{ textAlign: 'center' }}>{dict.dashboardAdmin.rejectText}</p>
             <div className="form-group">
