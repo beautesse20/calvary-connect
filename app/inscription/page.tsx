@@ -17,6 +17,19 @@ export default async function InscriptionPage() {
     redirect('/connexion?next=/inscription');
   }
 
+  // Un compte = une entreprise (voir registerBusiness). Sans cette
+  // redirection, la personne remplissait les 4 étapes et téléversait ses
+  // documents avant d'apprendre, à la toute fin, qu'elle avait déjà une fiche.
+  const { data: existingBusiness } = await supabase
+    .from('businesses')
+    .select('id')
+    .eq('owner_id', user.id)
+    .limit(1)
+    .maybeSingle();
+  if (existingBusiness) {
+    redirect('/tableau-bord-entreprise');
+  }
+
   const locale = await getLocale();
   const dict = getDictionary(locale);
   const categories = await getCategories();

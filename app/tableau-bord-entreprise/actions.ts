@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createClient } from '@/lib/supabase/server';
-import { sanitizeFileName } from '@/lib/sanitize';
+import { cleanText, isValidEmail, normalizeWebsite, sanitizeFileName } from '@/lib/sanitize';
 import { friendlyDbError } from '@/lib/errors';
 
 export async function updateMyBusiness(
@@ -26,6 +26,13 @@ export async function updateMyBusiness(
   const { data: existing } = await supabase.from('businesses').select('owner_id, status').eq('id', businessId).single();
   if (!existing || existing.owner_id !== user.id) return { error: 'Fiche introuvable.' };
 
+  const name = cleanText(fields.name, 120);
+  const email = cleanText(fields.email, 200);
+  const website = normalizeWebsite(cleanText(fields.website, 300));
+  if (!name) return { error: "Le nom de l'entreprise est obligatoire." };
+  if (email && !isValidEmail(email)) return { error: "L'adresse courriel n'est pas valide." };
+  if (website === null) return { error: "L'adresse du site web n'est pas valide (ex. https://monsite.ca)." };
+
   // Toute modification d'une fiche déjà tranchée (approuvée OU refusée) la
   // renvoie en file d'attente admin. Sans le cas 'rejected' ici, une fiche
   // refusée restait bloquée à ce statut pour toujours : le propriétaire
@@ -38,12 +45,12 @@ export async function updateMyBusiness(
   const { error } = await supabase
     .from('businesses')
     .update({
-      name: fields.name,
-      city: fields.city,
-      phone: fields.phone,
-      email: fields.email,
-      website: fields.website,
-      description: fields.description,
+      name,
+      city: cleanText(fields.city, 100) || null,
+      phone: cleanText(fields.phone, 40) || null,
+      email: email || null,
+      website: website || null,
+      description: cleanText(fields.description, 3000) || null,
       category_id: fields.categoryId || null,
       // rejection_reason n'a pas besoin d'être remis à zéro ici : le trigger
       // protect_business_admin_columns (base de données) le reverte de
@@ -91,6 +98,7 @@ export async function replyToMessage(messageId: string, replyContent: string) {
   } = await supabase.auth.getUser();
   if (!user) return { error: 'Non connecté.' };
   if (!replyContent.trim()) return { error: 'La réponse ne peut pas être vide.' };
+  if (replyContent.length > 5000) return { error: 'La réponse ne doit pas dépasser 5000 caractères.' };
 
   const { data: msg } = await supabase.from('messages').select('business_id').eq('id', messageId).single();
   if (!msg || !(await assertOwnsBusiness(supabase, msg.business_id as string, user.id))) {
@@ -144,6 +152,7 @@ export async function addBusinessDocument(formData: FormData) {
     const businessId = formData.get('businessId') as string | null;
     const docType = formData.get('docType') as string | null;
     if (!file || !businessId || !docType) return { error: 'Fichier manquant.' };
+    if (docType !== 'enregistrement' && docType !== 'identite') return { error: 'Type de document invalide.' };
 
     const supabase = await createClient();
     const {

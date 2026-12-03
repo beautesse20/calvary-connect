@@ -27,6 +27,7 @@ export async function searchBusinesses(opts: {
   q?: string;
   categorySlug?: string;
   city?: string;
+  profileType?: string;
   limit?: number;
   page?: number;
 }): Promise<{ businesses: Business[]; total: number }> {
@@ -54,6 +55,9 @@ export async function searchBusinesses(opts: {
   }
   if (opts.city) {
     query = query.ilike('city', `%${opts.city.replace(/[,()%]/g, '')}%`);
+  }
+  if (opts.profileType === 'registered' || opts.profileType === 'independent') {
+    query = query.eq('profile_type', opts.profileType);
   }
   if (opts.categorySlug) {
     query = query.eq('categories.slug', opts.categorySlug);

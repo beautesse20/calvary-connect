@@ -78,7 +78,22 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
   const reviews = (reviewsData || []) as Review[];
   const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
-  const alreadyReviewed = user ? reviews.some((r) => r.author_id === user.id) : false;
+  // On cherche l'avis de l'utilisateur quel que soit son statut : avec
+  // seulement les avis visibles, un membre dont l'avis avait été retiré par
+  // un admin revoyait le formulaire et pouvait le republier.
+  let alreadyReviewed = false;
+  if (user) {
+    const { data: ownReview } = await supabase
+      .from('reviews')
+      .select('id')
+      .eq('business_id', id)
+      .eq('author_id', user.id)
+      .maybeSingle();
+    alreadyReviewed = !!ownReview;
+  }
+  const isOwner = !!user && business.owner_id === user.id;
+  const websiteHref =
+    business.website && /^https?:\/\//i.test(business.website) ? business.website : null;
 
   let initialFavorited = false;
   if (user) {
@@ -167,7 +182,7 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                 {reviews.slice(0, 10).map((r) => (
                   <div className="review-item" key={r.id}>
                     <div className="review-head">
-                      <span className="who">{locale === 'en' ? 'Member' : 'Membre'}</span>
+                      <span className="who">{dict.dashboardBusiness.member}</span>
                       <span className="stars">{'★'.repeat(r.rating)}{'☆'.repeat(5 - r.rating)}</span>
                     </div>
                     {r.comment && <p>{r.comment}</p>}
@@ -175,7 +190,7 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                   </div>
                 ))}
 
-                {user && !alreadyReviewed && business.owner_id !== user.id && <ReviewForm businessId={business.id} />}
+                {user && !alreadyReviewed && !isOwner && business.status === 'approved' && <ReviewForm businessId={business.id} />}
               </div>
             </div>
 
@@ -198,14 +213,14 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                       </Link>
                     </div>
                   </div>
-                ) : (
+                ) : isOwner || business.status !== 'approved' ? null : (
                   <div>
                     <strong style={{ fontSize: 14.5, display: 'block', marginBottom: 10 }}>{dict.business.contactThisBusiness}</strong>
                     <ContactBusinessForm businessId={business.id} />
                   </div>
                 )}
 
-                {user && business.owner_id !== user.id && (
+                {user && !isOwner && business.status === 'approved' && (
                   <div style={{ marginTop: 14 }}>
                     <FavoriteButton businessId={business.id} initialFavorited={initialFavorited} />
                   </div>
@@ -227,7 +242,17 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                     </svg>
                     <div>
                       <strong>{dict.business.website}</strong>
-                      <span>{user ? business.website || dict.business.notProvided : dict.business.visibleAfterLogin}</span>
+                      <span>
+                        {!user ? (
+                          dict.business.visibleAfterLogin
+                        ) : websiteHref ? (
+                          <a href={websiteHref} target="_blank" rel="noopener noreferrer nofollow" style={{ color: 'var(--blue-700)' }}>
+                            {business.website}
+                          </a>
+                        ) : (
+                          business.website || dict.business.notProvided
+                        )}
+                      </span>
                     </div>
                   </div>
                   <div className="info-line">
@@ -237,7 +262,17 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                     </svg>
                     <div>
                       <strong>{dict.business.email}</strong>
-                      <span>{user ? business.email || dict.business.notProvided : dict.business.visibleAfterLogin}</span>
+                      <span>
+                        {!user ? (
+                          dict.business.visibleAfterLogin
+                        ) : business.email ? (
+                          <a href={`mailto:${business.email}`} style={{ color: 'var(--blue-700)' }}>
+                            {business.email}
+                          </a>
+                        ) : (
+                          dict.business.notProvided
+                        )}
+                      </span>
                     </div>
                   </div>
                   {user && business.phone && (
@@ -247,7 +282,9 @@ export default async function BusinessDetailPage({ params }: { params: Promise<{
                       </svg>
                       <div>
                         <strong>{dict.business.phone}</strong>
-                        <span>{business.phone}</span>
+                        <a href={`tel:${business.phone.replace(/[^\d+]/g, '')}`} style={{ color: 'var(--blue-700)' }}>
+                          {business.phone}
+                        </a>
                       </div>
                     </div>
                   )}

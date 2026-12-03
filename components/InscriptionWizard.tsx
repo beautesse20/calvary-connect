@@ -49,6 +49,11 @@ export default function InscriptionWizard({
       setStep(2);
       return;
     }
+    const MAX_BYTES = 8 * 1024 * 1024;
+    if ([logoFile, regDoc, idDoc].some((f) => f && f.size > MAX_BYTES)) {
+      setError(dict.inscription.fileTooLarge);
+      return;
+    }
     setPending(true);
     try {
       let logoUrl: string | null = null;
@@ -223,11 +228,11 @@ export default function InscriptionWizard({
             <div className="form-row">
               <div className="form-group">
                 <label>{dict.inscription.phone}</label>
-                <input type="text" className="form-control" placeholder="(604) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
+                <input type="tel" className="form-control" placeholder="(604) 000-0000" value={phone} onChange={(e) => setPhone(e.target.value)} />
               </div>
               <div className="form-group">
                 <label>{dict.inscription.email}</label>
-                <input type="text" className="form-control" placeholder="contact@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input type="email" className="form-control" placeholder="contact@exemple.com" value={email} onChange={(e) => setEmail(e.target.value)} />
               </div>
             </div>
             <div className="form-group">

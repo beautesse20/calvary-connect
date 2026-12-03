@@ -5,7 +5,7 @@ import AdminDashboardClient from '@/components/AdminDashboardClient';
 import { createClient } from '@/lib/supabase/server';
 import { getLocale } from '@/lib/i18n/get-locale';
 import { getDictionary } from '@/lib/i18n/dictionaries';
-import type { Business, BusinessDocument } from '@/lib/types';
+import type { Business, BusinessDocument, Message } from '@/lib/types';
 
 export const revalidate = 0;
 
@@ -24,14 +24,25 @@ export default async function TableauBordAdminPage() {
     redirect('/');
   }
 
-  const [{ data: pendingData }, { data: activeData }, { data: documentsData }] = await Promise.all([
+  const [{ data: pendingData }, { data: activeData }, { data: documentsData }, { data: contactData }] = await Promise.all([
     supabase.from('businesses').select('*, categories(*)').eq('status', 'pending').order('created_at', { ascending: true }),
     supabase
       .from('businesses')
       .select('*, categories(*)')
-      .in('status', ['approved', 'deactivated', 'suspended'])
+      .in('status', ['approved', 'deactivated', 'suspended', 'rejected'])
       .order('updated_at', { ascending: false }),
-    supabase.from('business_documents').select('*').order('uploaded_at', { ascending: true }),
+    // Plus récent en premier : quand une entreprise remplace un document,
+    // c'est la nouvelle version que l'admin doit voir (avant, .find()
+    // tombait sur la plus ancienne).
+    supabase.from('business_documents').select('*').order('uploaded_at', { ascending: false }),
+    // Messages du formulaire de contact général (sans entreprise destinataire) :
+    // jusqu'ici ils étaient enregistrés mais affichés nulle part.
+    supabase
+      .from('messages')
+      .select('*')
+      .is('business_id', null)
+      .order('created_at', { ascending: false })
+      .limit(100),
   ]);
 
   // Le bucket "business-documents" est privé : on génère une URL signée
@@ -77,6 +88,7 @@ export default async function TableauBordAdminPage() {
           pending={(pendingData || []) as Business[]}
           active={(activeData || []) as Business[]}
           documents={documents}
+          contactMessages={(contactData || []) as Message[]}
         />
       </div>
     </>

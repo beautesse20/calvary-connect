@@ -27,7 +27,11 @@ function ConnexionForm() {
         setError(error.message === 'Invalid login credentials' ? dict.auth.invalidCredentials : error.message);
         return;
       }
-      const next = searchParams.get('next') || '/';
+      // Seuls les chemins internes sont acceptés : sinon un lien piégé
+      // (/connexion?next=https://faux-site.com) renvoyait la personne vers un
+      // autre site juste après sa connexion.
+      const rawNext = searchParams.get('next') || '/';
+      const next = rawNext.startsWith('/') && !rawNext.startsWith('//') && !rawNext.startsWith('/\\') ? rawNext : '/';
       // Hard navigation on purpose: avoids stale Next.js router/RSC cache
       // holding an out-of-date auth state right after signing in.
       window.location.href = next;
@@ -76,6 +80,11 @@ function ConnexionForm() {
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+          </div>
+          <div style={{ textAlign: 'right', marginTop: -6, marginBottom: 16 }}>
+            <Link href="/mot-de-passe-oublie" style={{ fontSize: 13, color: 'var(--blue-700)', fontWeight: 600 }}>
+              {dict.auth.forgotPassword}
+            </Link>
           </div>
 
           <button className="btn btn-primary btn-block btn-lg" type="submit" disabled={pending}>

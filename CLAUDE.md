@@ -15,12 +15,13 @@ Next.js 14.2.35 (App Router, TS, Server Actions) · Supabase (Auth via @supabase
 - Erreurs Supabase : les wrapper avec `friendlyDbError` (lib/errors.ts). Vérifier `{ error }` des requêtes.
 - Utilitaires partagés : lib/format.ts (dates, `quote`), lib/sanitize.ts, lib/auth-client.ts (logout), lib/site.ts.
 - Vérifier avec `npx tsc --noEmit` avant chaque commit.
-- Chaque changement de base = un fichier SQL de patch (voir /patch_*.sql dans le dossier parent) que l'utilisatrice exécute dans Supabase > SQL Editor ; garder `supabase_schema.sql` synchronisé.
-- RLS ne restreint pas les colonnes : utiliser un trigger BEFORE UPDATE (cf. protect_business_admin_columns, protect_message_columns).
+- Chaque changement de base = un fichier SQL de patch (voir patch_*.sql à la racine du repo) que l'utilisatrice exécute dans Supabase > SQL Editor ; garder `supabase_schema.sql` synchronisé.
+- RLS ne restreint pas les colonnes : utiliser un trigger BEFORE INSERT/UPDATE (cf. patch_securite_novembre2026.sql : protect_profile_columns, protect_business_admin_columns, protect_review_columns, protect_message_columns).
 - Un `profiles.role` admin/super_admin ne doit jamais être écrasé (cf. registerBusiness).
 
 ## Points ouverts
 - SMTP par défaut de Supabase (limite d'envoi d'e-mails) : à configurer avant d'activer la confirmation d'e-mail (actuellement désactivée, signUp ouvre une session directe).
 - Contrainte UNIQUE sur businesses.owner_id : vérifier d'abord les doublons (requête dans patch_audit_complementaire.sql).
 - `next/image` non utilisé (balises <img>) ; `images.remotePatterns` inutilisé.
+- Mot de passe oublié : ajouter `<URL du site>/reinitialiser-mot-de-passe` dans Supabase > Authentication > URL Configuration > Redirect URLs.
 - Tests finaux en direct (connexion, session, RLS) à faire par l'utilisatrice.

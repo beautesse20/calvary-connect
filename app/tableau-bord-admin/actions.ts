@@ -60,7 +60,7 @@ export async function deactivateBusiness(businessId: string, reason: string) {
 export async function reactivateBusiness(businessId: string) {
   const ctx = await requireAdmin();
   if ('error' in ctx) return ctx;
-  const { error } = await ctx.supabase.from('businesses').update({ status: 'approved' }).eq('id', businessId);
+  const { error } = await ctx.supabase.from('businesses').update({ status: 'approved', rejection_reason: null }).eq('id', businessId);
   if (error) return { error: friendlyDbError(error.message) };
   revalidatePath('/tableau-bord-admin');
   return { success: true };
@@ -98,6 +98,19 @@ export async function promoteToAdmin(email: string) {
   const { error: updateError } = await admin.from('profiles').update({ role: 'admin' }).eq('id', target.id);
   if (updateError) return { error: friendlyDbError(updateError.message) };
 
+  revalidatePath('/tableau-bord-admin');
+  return { success: true };
+}
+
+export async function setContactMessageRead(messageId: string, read: boolean) {
+  const ctx = await requireAdmin();
+  if ('error' in ctx) return ctx;
+  const { error } = await ctx.supabase
+    .from('messages')
+    .update({ status: read ? 'read' : 'unread' })
+    .eq('id', messageId)
+    .is('business_id', null);
+  if (error) return { error: friendlyDbError(error.message) };
   revalidatePath('/tableau-bord-admin');
   return { success: true };
 }

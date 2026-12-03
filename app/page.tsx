@@ -42,9 +42,12 @@ export default async function HomePage() {
             <Link href="/categories" className="chip">
               {dict.home.filterCategory}
             </Link>
-            <span className="chip">{dict.home.filterCity}</span>
-            <span className="chip">{dict.home.filterRating}</span>
-            <span className="chip">{dict.home.filterProfile}</span>
+            <Link href="/recherche?profil=registered" className="chip">
+              {dict.business.registered}
+            </Link>
+            <Link href="/recherche?profil=independent" className="chip">
+              {dict.business.independent}
+            </Link>
           </div>
         </div>
       </section>

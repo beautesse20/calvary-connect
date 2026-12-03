@@ -299,6 +299,11 @@ input, select, textarea { font-family: inherit; }
   outline-offset: 2px;
 }
 .search-card input::placeholder { color: var(--muted-2); }
+.search-card input.search-city {
+  flex: 0 0 190px;
+  border-left: 1px solid var(--border);
+  border-radius: 0;
+}
 .search-card .btn { flex-shrink: 0; }
 
 .filters-row {
@@ -851,6 +856,7 @@ svg.i { width: 20px; height: 20px; }
   .hero .lede { font-size: 15.5px; }
   .search-card { flex-direction: column; }
   .search-card .btn { width: 100%; }
+  .search-card input.search-city { flex: 1 1 auto; border-left: none; border-top: 1px solid var(--border); }
 
   .cat-grid { grid-template-columns: repeat(3, 1fr); }
   .results-grid { grid-template-columns: 1fr; }

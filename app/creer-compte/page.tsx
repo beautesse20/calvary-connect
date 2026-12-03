@@ -14,7 +14,7 @@ export default function CreerComptePage() {
   const [nom, setNom] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [accept, setAccept] = useState(true);
+  const [accept, setAccept] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +37,7 @@ export default function CreerComptePage() {
         options: { data: { full_name: `${prenom} ${nom}`.trim() } },
       });
       if (error) {
-        setError(error.message);
+        setError(/already registered|already exists/i.test(error.message) ? dict.auth.emailAlreadyUsed : error.message);
         return;
       }
       window.location.href = '/';

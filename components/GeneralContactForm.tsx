@@ -10,6 +10,7 @@ export default function GeneralContactForm() {
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState(dict.contact.subjectGeneral);
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [pending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
 
@@ -17,7 +18,7 @@ export default function GeneralContactForm() {
     e.preventDefault();
     setFeedback(null);
     startTransition(async () => {
-      const res = await sendContactMessage({ name, email, subject, message });
+      const res = await sendContactMessage({ name, email, subject, message, website: honeypot });
       if (res.error) {
         setFeedback({ type: 'error', text: dict.contact.error });
       } else {
@@ -32,6 +33,17 @@ export default function GeneralContactForm() {
   return (
     <form className="card card-pad" onSubmit={handleSubmit}>
       {feedback && <div className={feedback.type === 'error' ? 'form-alert' : 'form-success'}>{feedback.text}</div>}
+      {/* Champ piège invisible : les robots le remplissent, les humains non. */}
+      <input
+        type="text"
+        name="website"
+        value={honeypot}
+        onChange={(e) => setHoneypot(e.target.value)}
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, opacity: 0 }}
+      />
       <div className="form-group">
         <label>{dict.contact.fullName}</label>
         <input

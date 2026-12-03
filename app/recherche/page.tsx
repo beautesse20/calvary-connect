@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RecherchePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; categorie?: string; ville?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; categorie?: string; ville?: string; profil?: string; page?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -36,7 +36,7 @@ export default async function RecherchePage({
 
   const [categories, { businesses, total }] = await Promise.all([
     getCategories(),
-    searchBusinesses({ q: params.q, categorySlug: params.categorie, city: params.ville, page }),
+    searchBusinesses({ q: params.q, categorySlug: params.categorie, city: params.ville, profileType: params.profil, page }),
   ]);
 
   const activeCategory = categories.find((c) => c.slug === params.categorie);
@@ -49,6 +49,7 @@ export default async function RecherchePage({
     if (params.q) sp.set('q', params.q);
     if (params.categorie) sp.set('categorie', params.categorie);
     if (params.ville) sp.set('ville', params.ville);
+    if (params.profil) sp.set('profil', params.profil);
     if (p > 1) sp.set('page', String(p));
     const qs = sp.toString();
     return qs ? `/recherche?${qs}` : '/recherche';
@@ -65,12 +66,23 @@ export default async function RecherchePage({
               ? (locale === 'en' ? activeCategory.name_en : activeCategory.name_fr)
               : params.q
                 ? `${dict.search.searchFor} : ${quote(params.q, locale)}`
-                : dict.search.allBusinesses}
+                : params.profil === 'registered'
+                  ? dict.business.registered
+                  : params.profil === 'independent'
+                    ? dict.business.independent
+                    : params.ville
+                      ? `${dict.search.allBusinesses} · ${params.ville}`
+                      : dict.search.allBusinesses}
           </h1>
           <p className="lede">
             {total} {resultWord} {dict.search.inDirectory}
           </p>
-          <SearchBar initialQuery={params.q} />
+          <SearchBar
+            initialQuery={params.q}
+            initialCity={params.ville}
+            categorySlug={params.categorie}
+            profileType={params.profil}
+          />
         </div>
       </section>
 

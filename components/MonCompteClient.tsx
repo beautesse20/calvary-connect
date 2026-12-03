@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -69,7 +68,6 @@ export default function MonCompteClient({
   favorites: FavoriteRow[];
 }) {
   const { dict, locale } = useLocale();
-  const router = useRouter();
   const initial = splitName(fullName);
   const [firstName, setFirstName] = useState(initial.first);
   const [lastName, setLastName] = useState(initial.last);
@@ -176,8 +174,9 @@ export default function MonCompteClient({
         setDeleteError(res.error);
         setDeletePending(false);
       } else {
-        router.push('/');
-        router.refresh();
+        // Navigation complète (comme performLogout) : vide le cache du
+        // routeur pour que l'en-tête ne montre plus l'ancien compte.
+        window.location.href = '/';
       }
     } catch {
       setDeleteError(dict.account.deleteAccountError);

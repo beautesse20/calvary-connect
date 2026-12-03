@@ -2,14 +2,15 @@
 
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
-import type { Business, BusinessDocument } from '@/lib/types';
-import { timeAgo, quote } from '@/lib/format';
+import type { Business, BusinessDocument, Message } from '@/lib/types';
+import { timeAgo, quote, formatDateTime } from '@/lib/format';
 import {
   approveBusiness,
   deactivateBusiness,
   promoteToAdmin,
   reactivateBusiness,
   rejectBusiness,
+  setContactMessageRead,
   setPaymentStatus,
 } from '@/app/tableau-bord-admin/actions';
 import { useLocale } from './LocaleProvider';
@@ -18,10 +19,12 @@ export default function AdminDashboardClient({
   pending,
   active,
   documents,
+  contactMessages,
 }: {
   pending: Business[];
   active: Business[];
   documents: BusinessDocument[];
+  contactMessages: Message[];
 }) {
   const { dict, locale } = useLocale();
   const [, startTransition] = useTransition();
@@ -34,6 +37,25 @@ export default function AdminDashboardClient({
   const [adminEmail, setAdminEmail] = useState('');
   const [docsTarget, setDocsTarget] = useState<Business | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [contactList, setContactList] = useState(contactMessages);
+  const [openContactId, setOpenContactId] = useState<string | null>(null);
+
+  function toggleContact(m: Message) {
+    const opening = openContactId !== m.id;
+    setOpenContactId(opening ? m.id : null);
+    if (opening && m.status === 'unread') {
+      setContactList((prev) => prev.map((x) => (x.id === m.id ? { ...x, status: 'read' } : x)));
+      startTransition(async () => {
+        await setContactMessageRead(m.id, true);
+      });
+    }
+  }
+
+  function statusLabel(b: Business) {
+    if (b.status === 'approved') return dict.dashboardAdmin.published;
+    if (b.status === 'rejected') return dict.dashboardBusiness.statRejected;
+    return dict.dashboardAdmin.deactivated;
+  }
 
   function categoryName(b: Business) {
     if (!b.categories) return dict.dashboardAdmin.other;
@@ -237,7 +259,7 @@ export default function AdminDashboardClient({
                   </td>
                   <td>
                     <span className={`status-pill ${b.status === 'approved' ? 'status-active' : 'status-rejected'}`}>
-                      {b.status === 'approved' ? dict.dashboardAdmin.published : dict.dashboardAdmin.deactivated}
+                      {statusLabel(b)}
                     </span>
                   </td>
                   <td>
@@ -275,10 +297,78 @@ export default function AdminDashboardClient({
                         </button>
                       ) : (
                         <button className="btn btn-outline btn-sm" onClick={() => handleReactivate(b)} disabled={busyId === b.id}>
-                          {busyId === b.id ? <span className="spinner dark" /> : dict.dashboardAdmin.reactivate}
+                          {busyId === b.id ? (
+                            <span className="spinner dark" />
+                          ) : b.status === 'rejected' ? (
+                            dict.dashboardAdmin.approve
+                          ) : (
+                            dict.dashboardAdmin.reactivate
+                          )}
                         </button>
                       )}
                     </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="dash-head" style={{ marginTop: 32 }}>
+        <div>
+          <h2 style={{ fontSize: 18, color: 'var(--blue-900)' }}>{dict.dashboardAdmin.contactMessagesTitle}</h2>
+          <p>
+            {contactList.filter((m) => m.status === 'unread').length} {dict.dashboardBusiness.unreadPlural}
+          </p>
+        </div>
+      </div>
+      <div className="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>{dict.dashboardBusiness.recentMessage}</th>
+              <th>{dict.dashboardBusiness.from}</th>
+              <th>{dict.dashboardBusiness.received}</th>
+              <th>{dict.dashboardBusiness.status}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {contactList.length === 0 ? (
+              <tr>
+                <td colSpan={4} style={{ textAlign: 'center', color: 'var(--muted)' }}>
+                  {dict.dashboardAdmin.noContactMessages}
+                </td>
+              </tr>
+            ) : (
+              contactList.map((m) => (
+                <tr key={m.id} onClick={() => toggleContact(m)} style={{ cursor: 'pointer', verticalAlign: 'top' }}>
+                  <td>
+                    <div className="row-title">{m.sender_name || dict.dashboardBusiness.member}</div>
+                    <div className="row-sub" style={{ whiteSpace: openContactId === m.id ? 'pre-wrap' : undefined }}>
+                      {openContactId === m.id
+                        ? m.content
+                        : quote(`${m.content.slice(0, 80)}${m.content.length > 80 ? '…' : ''}`, locale)}
+                    </div>
+                  </td>
+                  <td>
+                    {m.sender_email ? (
+                      <a
+                        href={`mailto:${m.sender_email}`}
+                        onClick={(e) => e.stopPropagation()}
+                        style={{ color: 'var(--blue-700)', fontWeight: 600 }}
+                      >
+                        {m.sender_email}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td>{formatDateTime(m.created_at, locale)}</td>
+                  <td>
+                    <span className={`status-pill ${m.status === 'unread' ? 'status-pending' : 'status-active'}`}>
+                      {m.status === 'unread' ? dict.dashboardBusiness.unreadLabel : dict.dashboardBusiness.read}
+                    </span>
                   </td>
                 </tr>
               ))
